@@ -119,6 +119,14 @@ flutter run -d linux --dart-define=CLIENT_ID=ID --dart-define=SECRET=SECRET
 
 The WebView player uses WebKitGTK and the native player uses libmpv (install `libmpv2`/`mpv` at runtime). Login on Linux uses the device code flow. Picture-in-picture is not available on desktop.
 
+The release bundle ships the Flutter app only; the system libraries it links against must be installed. On Ubuntu/Debian:
+
+```bash
+sudo apt install libgtk-3-0 libsecret-1-0 libwebkit2gtk-4.1-0 libsoup-3.0-0 libmpv2 libepoxy0
+```
+
+A running Secret Service (`gnome-keyring` or KWallet) is needed to store Twitch tokens securely.
+
 ## Donate
 
 If you appreciate my work and would like to donate/tip, you can through:
