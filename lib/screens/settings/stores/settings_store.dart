@@ -29,6 +29,9 @@ abstract class _SettingsStoreBase with Store {
   // Links defaults
   static const defaultLaunchUrlExternal = false;
 
+  // Interface defaults
+  static const defaultForceTvUi = false;
+
   // Theme options
   @JsonKey(defaultValue: defaultThemeType, unknownEnumValue: ThemeType.system)
   @observable
@@ -52,6 +55,12 @@ abstract class _SettingsStoreBase with Store {
   @observable
   var launchUrlExternal = defaultLaunchUrlExternal;
 
+  /// Forces the TV layout and D-pad/keyboard navigation on non-TV devices.
+  /// Applied at startup (see [main]).
+  @JsonKey(defaultValue: defaultForceTvUi)
+  @observable
+  var forceTvUi = defaultForceTvUi;
+
   @action
   void resetGeneralSettings() {
     themeType = defaultThemeType;
@@ -61,6 +70,7 @@ abstract class _SettingsStoreBase with Store {
     showThumbnails = defaultShowThumbnails;
 
     launchUrlExternal = defaultLaunchUrlExternal;
+    forceTvUi = defaultForceTvUi;
   }
 
   // * Video Settings
@@ -69,6 +79,7 @@ abstract class _SettingsStoreBase with Store {
   static const defaultDefaultToHighestQuality = false;
   static const defaultUseTextureRendering = true;
   static const defaultUseNativePlayer = true;
+  static const defaultEnablePictureInPicture = true;
   static const defaultStreamProxy = '';
   static const defaultCustomStreamProxy = '';
   static const defaultWebViewAdBlockScript = 'vaft';
@@ -93,6 +104,12 @@ abstract class _SettingsStoreBase with Store {
   @JsonKey(defaultValue: defaultUseNativePlayer)
   @observable
   var useNativePlayer = defaultUseNativePlayer;
+
+  /// Whether picture-in-picture may be entered (gesture, button, or the
+  /// automatic Android PiP when backgrounding).
+  @JsonKey(defaultValue: defaultEnablePictureInPicture)
+  @observable
+  var enablePictureInPicture = defaultEnablePictureInPicture;
 
   @JsonKey(defaultValue: defaultStreamProxy)
   @observable
@@ -141,6 +158,7 @@ abstract class _SettingsStoreBase with Store {
     defaultToHighestQuality = defaultDefaultToHighestQuality;
     useTextureRendering = defaultUseTextureRendering;
     useNativePlayer = defaultUseNativePlayer;
+    enablePictureInPicture = defaultEnablePictureInPicture;
     streamProxy = defaultStreamProxy;
     customStreamProxy = defaultCustomStreamProxy;
     webViewAdBlockScript = defaultWebViewAdBlockScript;

@@ -20,10 +20,12 @@ SettingsStore _$SettingsStoreFromJson(
   ..showThumbnails = json['showThumbnails'] as bool? ?? true
   ..largeStreamCard = json['largeStreamCard'] as bool? ?? false
   ..launchUrlExternal = json['launchUrlExternal'] as bool? ?? false
+  ..forceTvUi = json['forceTvUi'] as bool? ?? false
   ..showVideo = json['showVideo'] as bool? ?? true
   ..defaultToHighestQuality = json['defaultToHighestQuality'] as bool? ?? false
   ..useTextureRendering = json['useTextureRendering'] as bool? ?? true
   ..useNativePlayer = json['useNativePlayer'] as bool? ?? true
+  ..enablePictureInPicture = json['enablePictureInPicture'] as bool? ?? true
   ..streamProxy = json['streamProxy'] as String? ?? ''
   ..customStreamProxy = json['customStreamProxy'] as String? ?? ''
   ..webViewAdBlockScript = json['webViewAdBlockScript'] as String? ?? 'vaft'
@@ -106,10 +108,12 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'showThumbnails': instance.showThumbnails,
   'largeStreamCard': instance.largeStreamCard,
   'launchUrlExternal': instance.launchUrlExternal,
+  'forceTvUi': instance.forceTvUi,
   'showVideo': instance.showVideo,
   'defaultToHighestQuality': instance.defaultToHighestQuality,
   'useTextureRendering': instance.useTextureRendering,
   'useNativePlayer': instance.useNativePlayer,
+  'enablePictureInPicture': instance.enablePictureInPicture,
   'streamProxy': instance.streamProxy,
   'customStreamProxy': instance.customStreamProxy,
   'webViewAdBlockScript': instance.webViewAdBlockScript,
@@ -282,6 +286,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     });
   }
 
+  late final _$forceTvUiAtom = Atom(
+    name: '_SettingsStoreBase.forceTvUi',
+    context: context,
+  );
+
+  @override
+  bool get forceTvUi {
+    _$forceTvUiAtom.reportRead();
+    return super.forceTvUi;
+  }
+
+  @override
+  set forceTvUi(bool value) {
+    _$forceTvUiAtom.reportWrite(value, super.forceTvUi, () {
+      super.forceTvUi = value;
+    });
+  }
+
   late final _$showVideoAtom = Atom(
     name: '_SettingsStoreBase.showVideo',
     context: context,
@@ -356,6 +378,28 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     _$useNativePlayerAtom.reportWrite(value, super.useNativePlayer, () {
       super.useNativePlayer = value;
     });
+  }
+
+  late final _$enablePictureInPictureAtom = Atom(
+    name: '_SettingsStoreBase.enablePictureInPicture',
+    context: context,
+  );
+
+  @override
+  bool get enablePictureInPicture {
+    _$enablePictureInPictureAtom.reportRead();
+    return super.enablePictureInPicture;
+  }
+
+  @override
+  set enablePictureInPicture(bool value) {
+    _$enablePictureInPictureAtom.reportWrite(
+      value,
+      super.enablePictureInPicture,
+      () {
+        super.enablePictureInPicture = value;
+      },
+    );
   }
 
   late final _$streamProxyAtom = Atom(
@@ -1305,10 +1349,12 @@ accentColor: ${accentColor},
 showThumbnails: ${showThumbnails},
 largeStreamCard: ${largeStreamCard},
 launchUrlExternal: ${launchUrlExternal},
+forceTvUi: ${forceTvUi},
 showVideo: ${showVideo},
 defaultToHighestQuality: ${defaultToHighestQuality},
 useTextureRendering: ${useTextureRendering},
 useNativePlayer: ${useNativePlayer},
+enablePictureInPicture: ${enablePictureInPicture},
 streamProxy: ${streamProxy},
 customStreamProxy: ${customStreamProxy},
 webViewAdBlockScript: ${webViewAdBlockScript},

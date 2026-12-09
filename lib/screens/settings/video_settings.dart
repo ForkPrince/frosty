@@ -137,6 +137,17 @@ class _VideoSettingsState extends State<VideoSettings> {
                 onChanged: (newValue) =>
                     settingsStore.useNativePlayer = newValue,
               ),
+            if (settingsStore.showVideo &&
+                (Platform.isAndroid || Platform.isIOS))
+              SettingsListSwitch(
+                title: 'Picture-in-picture',
+                subtitle: const Text(
+                  'Keeps the stream playing in a floating window when you leave the app.',
+                ),
+                value: settingsStore.enablePictureInPicture,
+                onChanged: (newValue) =>
+                    settingsStore.enablePictureInPicture = newValue,
+              ),
             if (!Platform.isIOS || isIPad())
               SettingsListSwitch(
                 title: 'Default to highest quality',
@@ -177,10 +188,12 @@ class _VideoSettingsState extends State<VideoSettings> {
                     value: proxyLabel,
                     underline: const SizedBox.shrink(),
                     items: _streamProxies.keys
-                        .map((label) => DropdownMenuItem(
-                              value: label,
-                              child: Text(label),
-                            ))
+                        .map(
+                          (label) => DropdownMenuItem(
+                            value: label,
+                            child: Text(label),
+                          ),
+                        )
                         .toList(),
                     onChanged: (label) {
                       if (label == null) return;
@@ -205,10 +218,12 @@ class _VideoSettingsState extends State<VideoSettings> {
                     ),
                     underline: const SizedBox.shrink(),
                     items: _webViewAdBlockScripts.keys
-                        .map((label) => DropdownMenuItem(
-                              value: label,
-                              child: Text(label),
-                            ))
+                        .map(
+                          (label) => DropdownMenuItem(
+                            value: label,
+                            child: Text(label),
+                          ),
+                        )
                         .toList(),
                     onChanged: (label) {
                       if (label == null) return;

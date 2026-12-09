@@ -336,6 +336,9 @@ class _VideoChatState extends State<VideoChat>
         ? AspectRatio(aspectRatio: aspectRatio, child: child)
         : child;
 
+    // PiP is disabled in settings - don't intercept the drag gesture.
+    if (!_videoStore.settingsStore.enablePictureInPicture) return wrappedChild;
+
     // Listen to the ValueNotifier (drag) and AnimationController (spring-back)
     // so only this subtree rebuilds during the gesture — not the full scaffold.
     return ListenableBuilder(
@@ -874,7 +877,7 @@ class _VideoChatState extends State<VideoChat>
     );
 
     // If on Android, use PiPSwitcher to enable PiP functionality.
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid && settingsStore.enablePictureInPicture) {
       // Both players need this — the WebView store used to be skipped by a
       // NativeVideoPlayerInterface type check, so it never learned it was in
       // PiP on Android.

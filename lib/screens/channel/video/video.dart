@@ -33,6 +33,7 @@ class _VideoState extends State<Video> with WidgetsBindingObserver {
     AppLifecycleState lifecycleState,
   ) async {
     if (Platform.isAndroid &&
+        widget.videoStore.settingsStore.enablePictureInPicture &&
         !await SimplePip.isAutoPipAvailable &&
         lifecycleState == AppLifecycleState.inactive &&
         widget.videoStore.settingsStore.showVideo) {

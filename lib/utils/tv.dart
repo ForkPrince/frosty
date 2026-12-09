@@ -14,13 +14,23 @@ const tvSystemFeatures = {
 };
 
 var _isTv = false;
+var _forceTvUi = false;
 
-/// Whether the app is running on a TV (Android TV, Google TV, or Fire TV).
+/// Whether the app is running on a TV (Android TV, Google TV, or Fire TV) or
+/// the user forced the TV interface in settings.
 ///
-/// This is populated once during startup by [detectTvDevice] and stays false
-/// on phones, tablets, and iOS. TV UI is additive, so a false negative only
-/// falls back to the touch-first layout.
-bool get isTv => _isTv;
+/// Detection is populated once during startup by [detectTvDevice] and stays
+/// false on phones, tablets, iOS and desktop. TV UI is additive, so a false
+/// negative only falls back to the touch-first layout.
+bool get isTv => _forceTvUi || _isTv;
+
+/// Overrides TV detection with the user's "Force TV interface" setting.
+///
+/// Applied at startup because the TV layout changes navigation, focus and
+/// onboarding structure.
+void setForcedTvUi(bool value) {
+  _forceTvUi = value;
+}
 
 /// Sets the TV flag for tests without touching platform channels.
 @visibleForTesting

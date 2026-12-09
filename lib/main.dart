@@ -31,6 +31,7 @@ import 'package:frosty/stores/global_assets_store.dart';
 import 'package:frosty/theme.dart';
 import 'package:frosty/utils.dart';
 import 'package:frosty/utils/platform.dart';
+import 'package:frosty/utils/tv.dart';
 import 'package:frosty/widgets/alert_message.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mobx/mobx.dart';
@@ -129,6 +130,10 @@ void main() async {
 
   // Initialize a settings store from the settings JSON string.
   final settingsStore = SettingsStore.fromJson(jsonDecode(userSettings));
+
+  // The TV interface can be forced from settings. Applied before the first
+  // build because it changes navigation, focus and layout structure.
+  setForcedTvUi(settingsStore.forceTvUi);
 
   // Disable Firebase collection in debug builds to avoid polluting production data.
   // In release builds, respect the user's preference.

@@ -359,7 +359,11 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
         // setAutoPipMode is only implemented on Android S+ — invoking it on
         // older versions throws a PlatformException, so skip when unavailable.
         if (!await SimplePip.isAutoPipAvailable) return;
-        pip.setAutoPipMode(autoEnter: settingsStore.showVideo);
+        // Reading both observables keeps auto-PiP in sync when either the
+        // player or PiP setting changes mid-session.
+        final autoEnter =
+            settingsStore.showVideo && settingsStore.enablePictureInPicture;
+        pip.setAutoPipMode(autoEnter: autoEnter);
       });
     }
 
@@ -917,6 +921,8 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
   /// On iOS, this will utilize the web picture-in-picture API.
   @override
   void requestPictureInPicture() {
+    if (!settingsStore.enablePictureInPicture) return;
+
     try {
       if (Platform.isAndroid) {
         pip.enterPipMode(autoEnter: true);

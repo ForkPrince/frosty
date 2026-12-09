@@ -34,7 +34,10 @@ void main() {
   });
 
   group('isTv', () {
-    tearDown(() => setTvForTesting(false));
+    tearDown(() {
+      setTvForTesting(false);
+      setForcedTvUi(false);
+    });
 
     test('reflects the detected device', () {
       expect(isTv, isFalse);
@@ -42,6 +45,18 @@ void main() {
       setTvForTesting(true);
 
       expect(isTv, isTrue);
+    });
+
+    test('forced TV UI enables the TV layout on any device', () {
+      expect(isTv, isFalse);
+
+      setForcedTvUi(true);
+
+      expect(isTv, isTrue);
+
+      setForcedTvUi(false);
+
+      expect(isTv, isFalse);
     });
   });
 }

@@ -36,6 +36,15 @@ class GeneralSettings extends StatelessWidget {
           ),
           const SectionHeader('Links'),
           ExternalBrowserSetting(settingsStore: settingsStore),
+          const SectionHeader('Interface'),
+          SettingsListSwitch(
+            title: 'Force TV interface',
+            subtitle: const Text(
+              'Uses the TV layout with D-pad/keyboard navigation on any device. Restart Frosty to apply.',
+            ),
+            value: settingsStore.forceTvUi,
+            onChanged: (newValue) => settingsStore.forceTvUi = newValue,
+          ),
         ],
       ),
     );

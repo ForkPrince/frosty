@@ -100,6 +100,7 @@ abstract class NativeVideoStoreBase
   );
   ReactionDisposer? _disposeAndroidAutoPipReaction;
   ReactionDisposer? _disposeVideoModeReaction;
+  ReactionDisposer? _disposePipSettingReaction;
 
   /// Cached SimplePip.isAutoPipAvailable result. Populated by the Android
   /// auto-PiP reaction on first run; reused by dispose to avoid a redundant
@@ -212,17 +213,31 @@ abstract class NativeVideoStoreBase
       // observable the closure happens to read). Caches the auto-PiP
       // availability check — it doesn't change within a session.
       _disposeAndroidAutoPipReaction = reaction(
-        (_) => settingsStore.showVideo,
-        (showVideo) async {
+        (_) => (settingsStore.showVideo, settingsStore.enablePictureInPicture),
+        (settings) async {
+          final (showVideo, enablePip) = settings;
           _autoPipAvailable ??= await SimplePip.isAutoPipAvailable;
           if (_disposed || !_autoPipAvailable!) return;
-          if (showVideo) {
+          if (showVideo && enablePip) {
             _pip.setAutoPipMode();
           } else {
             _pip.setAutoPipMode(autoEnter: false);
           }
         },
         fireImmediately: true,
+      );
+    }
+
+    if (Platform.isIOS) {
+      _disposePipSettingReaction = reaction(
+        (_) => settingsStore.enablePictureInPicture,
+        (enabled) {
+          if (enabled) {
+            _controller?.enableAutomaticInlinePip();
+          } else {
+            _controller?.disableAutomaticInlinePip();
+          }
+        },
       );
     }
   }
@@ -279,6 +294,15 @@ abstract class NativeVideoStoreBase
       }
 
       await _controller!.initialize();
+
+      // Automatic inline PiP would bypass the PiP setting on iOS.
+      if (Platform.isIOS) {
+        if (settingsStore.enablePictureInPicture) {
+          _controller!.enableAutomaticInlinePip();
+        } else {
+          _controller!.disableAutomaticInlinePip();
+        }
+      }
       if (_disposed || generation != _initGeneration) {
         // Don't reset _initInFlight here — a newer generation's _initPlayer
         // may already own the flag. Only the current generation should touch it.
@@ -1111,6 +1135,8 @@ abstract class NativeVideoStoreBase
 
   @override
   void requestPictureInPicture() {
+    if (!settingsStore.enablePictureInPicture) return;
+
     if (Platform.isAndroid) {
       // autoEnter for future background transitions is managed by the showVideo
       // reaction (setAutoPipMode) — don't also pass it here.
@@ -1202,7 +1228,7 @@ abstract class NativeVideoStoreBase
           controller.enableAutomaticInlinePip();
         }
       } else if (Platform.isAndroid && _autoPipAvailable == true) {
-        if (isAudioOnly) {
+        if (isAudioOnly || !settingsStore.enablePictureInPicture) {
           _pip.setAutoPipMode(autoEnter: false);
         } else if (settingsStore.showVideo) {
           _pip.setAutoPipMode();
@@ -1293,6 +1319,7 @@ abstract class NativeVideoStoreBase
     _stopStreamInfoTimer();
     _disposeAndroidAutoPipReaction?.call();
     _disposeVideoModeReaction?.call();
+    _disposePipSettingReaction?.call();
     _disposeController();
   }
 

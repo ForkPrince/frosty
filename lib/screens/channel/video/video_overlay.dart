@@ -501,8 +501,12 @@ class VideoOverlay extends StatelessWidget {
                       ),
                       Builder(
                         builder: (_) {
-                          // PiP is a mobile-only capability.
-                          if (!isMobilePlatform) return const SizedBox.shrink();
+                          // PiP is a mobile-only capability and can be
+                          // disabled in settings.
+                          if (!isMobilePlatform ||
+                              !settingsStore.enablePictureInPicture) {
+                            return const SizedBox.shrink();
+                          }
 
                           // On iOS, show toggle behavior. On Android, always show enter PiP.
                           final isIOS = Platform.isIOS;
