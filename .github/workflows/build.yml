@@ -52,17 +52,18 @@ jobs:
           if [ "$pubspec_build" = "$pubspec_version" ]; then
             pubspec_build=0
           fi
-          build_number=$GITHUB_RUN_NUMBER
-          if [ "$pubspec_build" -gt "$build_number" ]; then
-            build_number=$pubspec_build
-          fi
+          # Unique and increasing for every workflow run
+          build_number=$((pubspec_build + GITHUB_RUN_NUMBER))
+          short_sha=${GITHUB_SHA::7}
+          full_version="$version_name+$build_number.$short_sha"
           {
             echo "version_name=$version_name"
             echo "build_number=$build_number"
-            echo "version=$version_name+$build_number"
-            echo "tag=build-$build_number"
-            echo "apk_file=frosty-$version_name+$build_number.apk"
-            echo "linux_file=frosty-linux-$version_name+$build_number.tar.gz"
+            echo "short_sha=$short_sha"
+            echo "version=$full_version"
+            echo "tag=build-$build_number-$short_sha"
+            echo "apk_file=frosty-$full_version.apk"
+            echo "linux_file=frosty-linux-$full_version.tar.gz"
           } >> "$GITHUB_OUTPUT"
 
       - name: Build for Android
