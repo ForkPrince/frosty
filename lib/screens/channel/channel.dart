@@ -6,6 +6,8 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:frosty/screens/channel/chat/stores/chat_store.dart';
 import 'package:frosty/screens/channel/chat/stores/chat_tabs_store.dart';
 import 'package:frosty/screens/channel/chat/widgets/chat_tabs.dart';
+import 'package:frosty/screens/channel/video/linux_video.dart';
+import 'package:frosty/screens/channel/video/linux_video_store.dart';
 import 'package:frosty/screens/channel/video/native_video.dart';
 import 'package:frosty/screens/channel/video/native_video_store.dart';
 import 'package:frosty/screens/channel/video/stream_info_bar.dart';
@@ -16,6 +18,7 @@ import 'package:frosty/screens/channel/video/video_store.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
 import 'package:frosty/theme.dart';
 import 'package:frosty/utils/context_extensions.dart';
+import 'package:frosty/utils/platform.dart';
 import 'package:frosty/utils/tv.dart';
 import 'package:frosty/widgets/blurred_container.dart';
 import 'package:frosty/widgets/draggable_divider.dart';
@@ -96,9 +99,14 @@ class _VideoChatState extends State<VideoChat>
     primaryDisplayName: widget.userName,
   );
 
-  late final VideoPlayerInterface _videoStore =
-      context.settingsStore.useNativePlayer
-      ? NativeVideoStore(
+  late final VideoPlayerInterface _videoStore = _createVideoStore();
+
+  VideoPlayerInterface _createVideoStore() {
+    // Linux desktop uses libmpv as its native player; the WebView player is
+    // also available there through webview_all.
+    if (isLinuxDesktop && context.settingsStore.useNativePlayer) {
+      try {
+        return LinuxVideoStore(
           userLogin: widget.userLogin,
           userId: widget.userId,
           displayName: widget.userName,
@@ -106,14 +114,33 @@ class _VideoChatState extends State<VideoChat>
           twitchGqlApi: context.twitchGqlApi,
           authStore: context.authStore,
           settingsStore: context.settingsStore,
-        )
-      : VideoStore(
-          userLogin: widget.userLogin,
-          userId: widget.userId,
-          twitchApi: context.twitchApi,
-          authStore: context.authStore,
-          settingsStore: context.settingsStore,
         );
+      } catch (e) {
+        // libmpv missing or failed to load - fall back to the WebView player.
+        debugPrint('Native Linux player unavailable, using WebView: $e');
+      }
+    }
+
+    if (!isLinuxDesktop && context.settingsStore.useNativePlayer) {
+      return NativeVideoStore(
+        userLogin: widget.userLogin,
+        userId: widget.userId,
+        displayName: widget.userName,
+        twitchApi: context.twitchApi,
+        twitchGqlApi: context.twitchGqlApi,
+        authStore: context.authStore,
+        settingsStore: context.settingsStore,
+      );
+    }
+
+    return VideoStore(
+      userLogin: widget.userLogin,
+      userId: widget.userId,
+      twitchApi: context.twitchApi,
+      authStore: context.authStore,
+      settingsStore: context.settingsStore,
+    );
+  }
 
   @override
   void initState() {
@@ -377,16 +404,22 @@ class _VideoChatState extends State<VideoChat>
 
     final player = GestureDetector(
       onLongPress: _videoStore.handleToggleOverlay,
-      child: _videoStore is NativeVideoStore
-          ? NativeVideo(
-              // GlobalKey so the native platform view is *reparented* (not
-              // rebuilt) across the portrait↔landscape layout swap — without
-              // it, rotating destroys and recreates the player, forcing a
-              // reload. Mirrors the WebView Video below.
-              key: _videoKey,
-              nativeVideoStore: _videoStore,
-            )
-          : Video(key: _videoKey, videoStore: _videoStore as VideoStore),
+      child: switch (_videoStore) {
+        final NativeVideoStore store => NativeVideo(
+          // GlobalKey so the native platform view is *reparented* (not
+          // rebuilt) across the portrait↔landscape layout swap — without
+          // it, rotating destroys and recreates the player, forcing a
+          // reload. Mirrors the WebView Video below.
+          key: _videoKey,
+          nativeVideoStore: store,
+        ),
+        final VideoStore store => Video(key: _videoKey, videoStore: store),
+        final LinuxVideoStore store => LinuxVideo(
+          key: _videoKey,
+          videoStore: store,
+        ),
+        _ => const SizedBox.shrink(),
+      },
     );
 
     final overlay = GestureDetector(

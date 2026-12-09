@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:better_native_video_player/better_native_video_player.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frosty/apis/base_api_client.dart';
@@ -20,6 +19,7 @@ import 'package:frosty/screens/channel/video/ttvlol_v2_local_proxy.dart';
 import 'package:frosty/screens/channel/video/video_timing_constants.dart';
 import 'package:frosty/screens/settings/stores/auth_store.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
+import 'package:frosty/services/telemetry.dart';
 import 'package:mobx/mobx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_pip_mode/simple_pip.dart';
@@ -443,10 +443,7 @@ abstract class NativeVideoStoreBase
         await _v2Proxy?.stop();
         _v2Proxy = TtvLolV2LocalProxy(v2Endpoint: proxyConfig.endpoint);
       }
-      final usherUrl = twitchGqlApi.buildHlsUrl(
-        login: userLogin,
-        token: token,
-      );
+      final usherUrl = twitchGqlApi.buildHlsUrl(login: userLogin, token: token);
       hlsUrl = (await _v2Proxy!.urlFor(usherUrl)).toString();
     } else {
       // v1 or disabled: a stale v2 server (user switched proxy type
@@ -684,12 +681,7 @@ abstract class NativeVideoStoreBase
     List<Object> information = const [],
   }) {
     try {
-      FirebaseCrashlytics.instance.recordError(
-        error,
-        stackTrace,
-        reason: reason,
-        information: information,
-      );
+      recordError(error, stackTrace, reason: reason, information: information);
     } catch (_) {
       // Firebase may not be initialized (e.g., in tests).
     }

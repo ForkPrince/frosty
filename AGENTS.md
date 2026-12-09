@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Flutter Twitch client for iOS, Android, and Android TV. MobX with `build_runner`. The landing page is `web/` (own `AGENTS.md`). Flutter is pinned in `pubspec.yaml` `environment.flutter` — bump that one field; CI reads it via `flutter-version-file`.
+Flutter Twitch client for iOS, Android, Android TV, and Linux desktop. MobX with `build_runner`. The landing page is `web/` (own `AGENTS.md`). Flutter is pinned in `pubspec.yaml` `environment.flutter` — bump that one field; CI reads it via `flutter-version-file`.
 
 ## Commands
 
@@ -40,6 +40,7 @@ New or changed logic (stores, API clients, parsing, utils) ships with tests; ext
 - Helix OAuth (`Bearer`) and the Twitch web GQL cookie are different tokens. Native playback uses the cookie; don't send the Helix token to GQL/Usher.
 - `syncedChatDelay` is runtime-only (`includeFromJson/toJson: false`). Don't persist it with the other settings.
 - Don't remove the `ALLOW_DEBUG_SIGNED_RELEASE` branch in `android/app/build.gradle.kts`. Real releases must still fail if `key.properties` is missing.
+- Linux has no Firebase, native orientation, PiP, cookie-extractor or in-app-review plugins. Guard platform-specific calls through `lib/utils/platform.dart` instead of calling them directly.
 
 ## Releases
 

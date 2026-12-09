@@ -17,9 +17,8 @@ import 'package:frosty/screens/settings/stores/settings_store.dart';
 import 'package:mobx/mobx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_pip_mode/simple_pip.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
-import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+import 'package:webview_all/webview_all.dart';
+import 'package:webview_all_android/webview_all_android.dart';
 
 part 'video_store.g.dart';
 
@@ -81,16 +80,16 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
   /// "they meant it".
   var _userPaused = false;
 
-  /// The video web view params used for enabling auto play.
-  late final PlatformWebViewControllerCreationParams _videoWebViewParams;
-
   /// Cache of loaded ad-block script sources, keyed by script id, so the
   /// asset is read once per session rather than on every page load.
   final _adBlockScriptCache = <String, String>{};
 
   /// The webview controller used for injecting JavaScript to control the webview and video player.
   late final WebViewController videoWebViewController =
-      WebViewController.fromPlatformCreationParams(_videoWebViewParams)
+      WebViewController(
+          mediaPlaybackPolicy:
+              WebViewMediaPlaybackPolicy.allowWithoutUserGesture,
+        )
         ..setBackgroundColor(Colors.black)
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..addJavaScriptChannel(
@@ -299,17 +298,8 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
     // Reset chat delay to 0 to prevent starting with a stale value from
     // a previous channel.
     _chatLatencySync.reset();
-    // Initialize the video webview params for iOS to enable video autoplay.
-    if (WebViewPlatform.instance is WebKitWebViewPlatform) {
-      _videoWebViewParams = WebKitWebViewControllerCreationParams(
-        allowsInlineMediaPlayback: true,
-        mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{},
-      );
-    } else {
-      _videoWebViewParams = const PlatformWebViewControllerCreationParams();
-    }
 
-    // Initialize the video webview params for Android to enable video autoplay.
+    // Enable video autoplay on Android (the creation policy covers the rest).
     if (videoWebViewController.platform is AndroidWebViewController) {
       (videoWebViewController.platform as AndroidWebViewController)
           .setMediaPlaybackRequiresUserGesture(false);

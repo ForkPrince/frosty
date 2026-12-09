@@ -14,6 +14,7 @@ import 'package:frosty/theme.dart';
 import 'package:frosty/utils.dart';
 import 'package:frosty/utils/context_extensions.dart';
 import 'package:frosty/utils/modal_bottom_sheet.dart';
+import 'package:frosty/utils/platform.dart';
 import 'package:frosty/widgets/live_indicator.dart';
 import 'package:frosty/widgets/section_header.dart';
 import 'package:frosty/widgets/uptime.dart';
@@ -182,6 +183,9 @@ class VideoOverlay extends StatelessWidget {
           shadows: kOverlayShadow,
         ),
         onPressed: () async {
+          // Orientation is a mobile concept - desktop windows are resized.
+          if (!isMobilePlatform) return;
+
           if (context.isPortrait) {
             // Detect physical device tilt to rotate to optimal orientation
             final physicalOrientation =
@@ -293,7 +297,7 @@ class VideoOverlay extends StatelessWidget {
                         refreshButton,
                         // On iPad, hide the rotate button on the overlay
                         // Flutter doesn't allow programmatic rotation on iPad unless multitasking is disabled.
-                        if (!isIPad()) rotateButton,
+                        if (isMobilePlatform && !isIPad()) rotateButton,
                         if (context.isLandscape) fullScreenButton,
                       ],
                     ),
@@ -497,6 +501,9 @@ class VideoOverlay extends StatelessWidget {
                       ),
                       Builder(
                         builder: (_) {
+                          // PiP is a mobile-only capability.
+                          if (!isMobilePlatform) return const SizedBox.shrink();
+
                           // On iOS, show toggle behavior. On Android, always show enter PiP.
                           final isIOS = Platform.isIOS;
                           final showExitState = isIOS && videoStore.isInPipMode;
@@ -522,7 +529,7 @@ class VideoOverlay extends StatelessWidget {
                       refreshButton,
                       // On iPad, hide the rotate button on the overlay
                       // Flutter doesn't allow programmatic rotation on iPad unless multitasking is disabled.
-                      if (!isIPad()) rotateButton,
+                      if (isMobilePlatform && !isIPad()) rotateButton,
                       if (context.isLandscape) fullScreenButton,
                     ],
                   ),

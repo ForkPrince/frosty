@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frosty/screens/settings/stores/auth_store.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
+import 'package:frosty/utils/platform.dart';
 import 'package:frosty/widgets/blurred_container.dart';
 import 'package:provider/provider.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_all/webview_all.dart';
 
 class UserActionsModal extends StatelessWidget {
   final AuthStore authStore;
@@ -74,86 +76,99 @@ class UserActionsModal extends StatelessWidget {
           ),
         ListTile(
           leading: const Icon(Icons.outlined_flag_rounded),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) {
-                final theme = Theme.of(context);
+          onTap: () {
+            final reportUri = Uri.parse(
+              'https://www.twitch.tv/$userLogin/report',
+            );
 
-                return Scaffold(
-                  backgroundColor: theme.scaffoldBackgroundColor,
-                  extendBody: true,
-                  extendBodyBehindAppBar: true,
-                  appBar: AppBar(
-                    centerTitle: false,
-                    elevation: 0,
-                    backgroundColor: Colors.transparent,
-                    surfaceTintColor: Colors.transparent,
-                    systemOverlayStyle: SystemUiOverlayStyle(
-                      statusBarColor: Colors.transparent,
-                      statusBarIconBrightness:
-                          theme.brightness == Brightness.dark
-                          ? Brightness.light
-                          : Brightness.dark,
+            // No WebView on this platform - open the report page in the
+            // system browser instead.
+            if (!supportsEmbeddedWebView) {
+              launchUrl(reportUri, mode: LaunchMode.externalApplication);
+              return;
+            }
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) {
+                  final theme = Theme.of(context);
+
+                  return Scaffold(
+                    backgroundColor: theme.scaffoldBackgroundColor,
+                    extendBody: true,
+                    extendBodyBehindAppBar: true,
+                    appBar: AppBar(
+                      centerTitle: false,
+                      elevation: 0,
+                      backgroundColor: Colors.transparent,
+                      surfaceTintColor: Colors.transparent,
+                      systemOverlayStyle: SystemUiOverlayStyle(
+                        statusBarColor: Colors.transparent,
+                        statusBarIconBrightness:
+                            theme.brightness == Brightness.dark
+                            ? Brightness.light
+                            : Brightness.dark,
+                      ),
+                      leading: IconButton(
+                        tooltip: 'Back',
+                        icon: Icon(Icons.adaptive.arrow_back_rounded),
+                        onPressed: Navigator.of(context).pop,
+                      ),
+                      title: Text('Report $name'),
                     ),
-                    leading: IconButton(
-                      tooltip: 'Back',
-                      icon: Icon(Icons.adaptive.arrow_back_rounded),
-                      onPressed: Navigator.of(context).pop,
-                    ),
-                    title: Text('Report $name'),
-                  ),
-                  body: Stack(
-                    children: [
-                      // WebView content
-                      Positioned.fill(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            top:
-                                MediaQuery.of(context).padding.top +
-                                kToolbarHeight,
-                          ),
-                          child: WebViewWidget(
-                            controller: WebViewController()
-                              ..setJavaScriptMode(JavaScriptMode.unrestricted)
-                              ..loadRequest(
-                                Uri.parse(
-                                  'https://www.twitch.tv/$userLogin/report',
+                    body: Stack(
+                      children: [
+                        // WebView content
+                        Positioned.fill(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              top:
+                                  MediaQuery.of(context).padding.top +
+                                  kToolbarHeight,
+                            ),
+                            child: WebViewWidget(
+                              controller: WebViewController()
+                                ..setJavaScriptMode(JavaScriptMode.unrestricted)
+                                ..loadRequest(
+                                  Uri.parse(
+                                    'https://www.twitch.tv/$userLogin/report',
+                                  ),
+                                )
+                                ..setNavigationDelegate(
+                                  NavigationDelegate(
+                                    onWebResourceError: (error) {
+                                      debugPrint(
+                                        'WebView error: ${error.description}',
+                                      );
+                                    },
+                                  ),
                                 ),
-                              )
-                              ..setNavigationDelegate(
-                                NavigationDelegate(
-                                  onWebResourceError: (error) {
-                                    debugPrint(
-                                      'WebView error: ${error.description}',
-                                    );
-                                  },
-                                ),
-                              ),
+                            ),
                           ),
                         ),
-                      ),
-                      // Blurred app bar overlay
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: BlurredContainer(
-                          gradientDirection: GradientDirection.up,
-                          padding: EdgeInsets.only(
-                            top: MediaQuery.of(context).padding.top,
-                            left: MediaQuery.of(context).padding.left,
-                            right: MediaQuery.of(context).padding.right,
+                        // Blurred app bar overlay
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: BlurredContainer(
+                            gradientDirection: GradientDirection.up,
+                            padding: EdgeInsets.only(
+                              top: MediaQuery.of(context).padding.top,
+                              left: MediaQuery.of(context).padding.left,
+                              right: MediaQuery.of(context).padding.right,
+                            ),
+                            child: const SizedBox(height: kToolbarHeight),
                           ),
-                          child: const SizedBox(height: kToolbarHeight),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            );
+          },
           title: Text('Report $name'),
         ),
       ],

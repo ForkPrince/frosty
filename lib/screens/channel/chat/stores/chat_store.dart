@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frosty/apis/twitch_api.dart';
@@ -16,6 +15,7 @@ import 'package:frosty/screens/channel/chat/stores/chat_interaction_pause.dart';
 import 'package:frosty/screens/channel/chat/stores/shared_chat_bubble_state.dart';
 import 'package:frosty/screens/settings/stores/auth_store.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
+import 'package:frosty/services/telemetry.dart';
 import 'package:frosty/utils.dart';
 import 'package:mobx/mobx.dart';
 import 'package:web_socket_channel/io.dart';
@@ -1023,7 +1023,7 @@ abstract class ChatStoreBase with Store {
       },
       onError: (error) {
         debugPrint('7TV events error: ${error.toString()}');
-        FirebaseCrashlytics.instance.recordError(
+        recordError(
           error,
           StackTrace.current,
           reason: '7TV WebSocket error, channel=$channelName',
@@ -1040,7 +1040,7 @@ abstract class ChatStoreBase with Store {
 
   @action
   Future<void> connectToChat({bool isReconnect = false}) async {
-    FirebaseCrashlytics.instance.setCustomKey('channel', channelName);
+    setCustomKey('channel', channelName);
 
     // Fetch assets first so they're available for all messages
     getAssets().catchError(
@@ -1092,7 +1092,7 @@ abstract class ChatStoreBase with Store {
       },
       onError: (error) {
         debugPrint('Chat error: ${error.toString()}');
-        FirebaseCrashlytics.instance.recordError(
+        recordError(
           error,
           StackTrace.current,
           reason: 'IRC WebSocket error, channel=$channelName',
@@ -1122,7 +1122,7 @@ abstract class ChatStoreBase with Store {
         }
 
         if (_retries >= _maxRetries) {
-          FirebaseCrashlytics.instance.log(
+          logMessage(
             'WebSocket reconnection failed after $_maxRetries attempts, channel=$channelName',
           );
           // Remove the reconnect message before showing final disconnect notice
@@ -1150,7 +1150,7 @@ abstract class ChatStoreBase with Store {
 
         // Increment the retry count.
         _retries++;
-        FirebaseCrashlytics.instance.log(
+        logMessage(
           'WebSocket reconnecting: attempt $_retries/$_maxRetries, channel=$channelName',
         );
 

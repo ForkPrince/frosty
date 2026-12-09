@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:frosty/services/telemetry.dart';
 
 /// Common type aliases to reduce repetition
 typedef JsonMap = Map<String, dynamic>;
@@ -162,17 +162,20 @@ abstract class BaseApiClient {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
       DioExceptionType.receiveTimeout ||
-      DioExceptionType.transformTimeout =>
-        TimeoutException(_getTimeoutMessage(error.type)),
+      DioExceptionType.transformTimeout => TimeoutException(
+        _getTimeoutMessage(error.type),
+      ),
       DioExceptionType.connectionError => NetworkException(
         'No internet connection. Please check your network.',
       ),
       DioExceptionType.badResponse => _handleHttpError(error),
       DioExceptionType.cancel => ApiException('Request was cancelled'),
-      DioExceptionType.badCertificate =>
-        ApiException('Security certificate error'),
-      DioExceptionType.unknown =>
-        ApiException(error.message ?? 'An unexpected error occurred'),
+      DioExceptionType.badCertificate => ApiException(
+        'Security certificate error',
+      ),
+      DioExceptionType.unknown => ApiException(
+        error.message ?? 'An unexpected error occurred',
+      ),
     };
 
     // Record server errors and unexpected failures to Crashlytics.
@@ -181,7 +184,7 @@ abstract class BaseApiClient {
         error.type == DioExceptionType.unknown ||
         error.type == DioExceptionType.badCertificate) {
       try {
-        FirebaseCrashlytics.instance.recordError(
+        recordError(
           exception,
           error.stackTrace,
           reason: '${error.requestOptions.method} ${error.requestOptions.uri}',

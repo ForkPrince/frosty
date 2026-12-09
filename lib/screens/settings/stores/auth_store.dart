@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:frosty/apis/base_api_client.dart';
@@ -11,10 +10,12 @@ import 'package:frosty/constants.dart';
 import 'package:frosty/main.dart';
 import 'package:frosty/screens/settings/stores/user_store.dart';
 import 'package:frosty/services/cookie_extractor.dart';
+import 'package:frosty/services/telemetry.dart';
+import 'package:frosty/utils/platform.dart';
 import 'package:frosty/utils/twitch_oauth_scopes.dart' as twitch_scopes;
 import 'package:frosty/widgets/frosty_dialog.dart';
 import 'package:mobx/mobx.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_all/webview_all.dart';
 
 part 'auth_store.g.dart';
 
@@ -295,6 +296,9 @@ abstract class AuthBase with Store {
   }
 
   Future<void> _extractGqlToken() async {
+    // Cookie extraction is only implemented on Android and iOS.
+    if (!supportsMobilePlugins) return;
+
     try {
       final token = await CookieExtractor.extractTwitchAuthToken();
       if (token != null) {
@@ -325,7 +329,7 @@ abstract class AuthBase with Store {
   /// failing when it is unavailable.
   void _setLoggedInCrashlytics(bool isLoggedIn) {
     try {
-      FirebaseCrashlytics.instance.setCustomKey('is_logged_in', isLoggedIn);
+      setCustomKey('is_logged_in', isLoggedIn);
     } catch (e) {
       debugPrint('Crashlytics unavailable: $e');
     }
@@ -333,7 +337,7 @@ abstract class AuthBase with Store {
 
   void _setCrashlyticsUserId(String userId) {
     try {
-      FirebaseCrashlytics.instance.setUserIdentifier(userId);
+      setUserIdentifier(userId);
     } catch (e) {
       debugPrint('Crashlytics unavailable: $e');
     }
@@ -341,7 +345,7 @@ abstract class AuthBase with Store {
 
   void _logCrashlytics(String message) {
     try {
-      FirebaseCrashlytics.instance.log(message);
+      logMessage(message);
     } catch (e) {
       debugPrint('Crashlytics unavailable: $e');
     }

@@ -1,6 +1,3 @@
-import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 // import removed: flutter_colorpicker
@@ -9,6 +6,7 @@ import 'package:frosty/screens/onboarding/onboarding_scaffold.dart';
 import 'package:frosty/screens/onboarding/onboarding_welcome.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
 import 'package:frosty/screens/settings/widgets/settings_list_switch.dart';
+import 'package:frosty/services/telemetry.dart';
 import 'package:frosty/utils/context_extensions.dart';
 import 'package:frosty/widgets/accent_color_setting.dart';
 import 'package:frosty/widgets/theme_selection_setting.dart';
@@ -70,15 +68,7 @@ class OnboardingSetup extends StatelessWidget {
                 onChanged: (newValue) {
                   settingsStore.shareCrashLogsAndAnalytics = newValue;
 
-                  FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-                    newValue,
-                  );
-                  FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(
-                    newValue,
-                  );
-                  FirebasePerformance.instance.setPerformanceCollectionEnabled(
-                    newValue,
-                  );
+                  setTelemetryCollectionEnabled(newValue);
                 },
               ),
             ],

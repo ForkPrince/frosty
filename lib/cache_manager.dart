@@ -1,11 +1,18 @@
 import 'dart:io';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:frosty/utils/platform.dart';
 import 'package:path_provider/path_provider.dart';
 
 class CustomCacheManager {
   static const key = 'libCachedImageData';
-  static final _repo = CacheObjectProvider(databaseName: key);
+
+  // sqflite (used by CacheObjectProvider) has no Linux implementation. The
+  // JSON-backed repository keeps the image cache working on desktop without
+  // pulling in a native sqlite dependency.
+  static final CacheInfoRepository _repo = isLinuxDesktop
+      ? JsonCacheInfoRepository(databaseName: key)
+      : CacheObjectProvider(databaseName: key);
   static final instance = CacheManager(
     Config(
       key,

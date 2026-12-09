@@ -5,10 +5,6 @@ import 'dart:io';
 import 'package:advanced_in_app_review/advanced_in_app_review.dart';
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,16 +21,18 @@ import 'package:frosty/apis/twitch_gql_api.dart';
 import 'package:frosty/apis/unauthorized_interceptor.dart';
 import 'package:frosty/cache_manager.dart';
 import 'package:frosty/constants.dart';
-import 'package:frosty/firebase_options.dart';
 import 'package:frosty/screens/channel/channel.dart';
 import 'package:frosty/screens/home/home.dart';
 import 'package:frosty/screens/onboarding/onboarding_intro.dart';
 import 'package:frosty/screens/settings/stores/auth_store.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
+import 'package:frosty/services/telemetry.dart';
 import 'package:frosty/stores/global_assets_store.dart';
 import 'package:frosty/theme.dart';
 import 'package:frosty/utils.dart';
+import 'package:frosty/utils/platform.dart';
 import 'package:frosty/widgets/alert_message.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:mobx/mobx.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,9 +60,14 @@ bool _isNonFatalError(Object error) {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // libmpv is only used by the Linux desktop player.
+  if (isLinuxDesktop) {
+    MediaKit.ensureInitialized();
+  }
+
   CustomCacheManager.removeOrphanedCacheFiles();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await initFirebase();
 
   // Route uncaught framework errors to Crashlytics. Non-crashing UI errors
   // (layout overflows, image-load failures) and other expected transient
@@ -75,11 +78,7 @@ void main() async {
     final isNonFatal =
         _isNonFatalError(details.exception) ||
         details.exceptionAsString().contains('overflowed');
-    if (isNonFatal) {
-      FirebaseCrashlytics.instance.recordFlutterError(details);
-    } else {
-      FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-    }
+    recordFlutterError(details, fatal: !isNonFatal);
   };
 
   // Pass uncaught asynchronous errors to Crashlytics. Expected transient errors
@@ -87,7 +86,7 @@ void main() async {
   // grouping engine a real signal so distinct errors don't collapse into one
   // catch-all issue under this handler frame.
   PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(
+    recordError(
       error,
       stack,
       reason: error.runtimeType.toString(),
@@ -134,14 +133,9 @@ void main() async {
   // Disable Firebase collection in debug builds to avoid polluting production data.
   // In release builds, respect the user's preference.
   if (kDebugMode) {
-    FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
-    FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
-    FirebasePerformance.instance.setPerformanceCollectionEnabled(false);
+    setTelemetryCollectionEnabled(false);
   } else {
-    final shareEnabled = settingsStore.shareCrashLogsAndAnalytics;
-    FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(shareEnabled);
-    FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(shareEnabled);
-    FirebasePerformance.instance.setPerformanceCollectionEnabled(shareEnabled);
+    setTelemetryCollectionEnabled(settingsStore.shareCrashLogsAndAnalytics);
   }
 
   // Create a MobX reaction that will save the settings on disk every time they are changed.
@@ -176,9 +170,9 @@ void main() async {
   dioClient.interceptors.add(UnauthorizedInterceptor(authStore));
 
   await authStore.init();
-  FirebaseCrashlytics.instance.setCustomKey('is_logged_in', authStore.isLoggedIn);
+  setCustomKey('is_logged_in', authStore.isLoggedIn);
   if (authStore.isLoggedIn && authStore.user.details != null) {
-    FirebaseCrashlytics.instance.setUserIdentifier(authStore.user.details!.id);
+    setUserIdentifier(authStore.user.details!.id);
   }
 
   runApp(
@@ -218,12 +212,15 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
 
-    AdvancedInAppReview()
-        .setMinDaysBeforeRemind(7)
-        .setMinDaysAfterInstall(1)
-        .setMinLaunchTimes(5)
-        .setMinSecondsBeforeShowDialog(3)
-        .monitor();
+    // In-app review has no desktop implementation.
+    if (supportsMobilePlugins) {
+      AdvancedInAppReview()
+          .setMinDaysBeforeRemind(7)
+          .setMinDaysAfterInstall(1)
+          .setMinLaunchTimes(5)
+          .setMinSecondsBeforeShowDialog(3)
+          .monitor();
+    }
 
     _initDeepLinks();
   }
@@ -246,11 +243,7 @@ class _MyAppState extends State<MyApp> {
               : settingsStore.themeType == ThemeType.light
               ? ThemeMode.light
               : ThemeMode.dark,
-          navigatorObservers: [
-            FirebaseAnalyticsObserver(
-              analytics: FirebaseAnalytics.instance,
-            ),
-          ],
+          navigatorObservers: [?firebaseAnalyticsObserver()],
           home: widget.firstRun ? const OnboardingIntro() : const Home(),
           navigatorKey: navigatorKey,
         );

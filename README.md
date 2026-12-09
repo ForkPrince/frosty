@@ -101,6 +101,24 @@ For a more detailed overview, visit [frostyapp.io](https://www.frostyapp.io/).
 > [!IMPORTANT]
 > Frosty uses [MobX](https://mobx.netlify.app/) for state management. Please refer to the documentation about code generation, otherwise your changes within MobX stores may not be applied.
 
+### Linux desktop
+
+Frosty also builds for Linux desktop. Install the build dependencies (Ubuntu/Debian):
+
+```bash
+sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+  libsecret-1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libmpv-dev libepoxy-dev
+```
+
+Then build or run with your Twitch credentials:
+
+```bash
+flutter build linux --dart-define=CLIENT_ID=ID --dart-define=SECRET=SECRET
+flutter run -d linux --dart-define=CLIENT_ID=ID --dart-define=SECRET=SECRET
+```
+
+The WebView player uses WebKitGTK and the native player uses libmpv (install `libmpv2`/`mpv` at runtime). Login on Linux uses the device code flow. Picture-in-picture is not available on desktop.
+
 ## Donate
 
 If you appreciate my work and would like to donate/tip, you can through:
