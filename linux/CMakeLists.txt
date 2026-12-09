@@ -42,6 +42,12 @@ endif()
 function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_features(${TARGET} PUBLIC cxx_std_14)
   target_compile_options(${TARGET} PRIVATE -Wall -Werror)
+  # Third-party plugins can bundle headers that warn on newer compilers
+  # (e.g. flutter_secure_storage_linux's nlohmann/json literal operators).
+  # Keep -Werror for our code but don't fail the build on that diagnostic.
+  target_compile_options(${TARGET} PRIVATE
+    -Wno-unknown-warning-option
+    -Wno-deprecated-literal-operator)
   target_compile_options(${TARGET} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:-O3>")
   target_compile_definitions(${TARGET} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:NDEBUG>")
 endfunction()
