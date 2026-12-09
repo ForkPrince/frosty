@@ -31,6 +31,7 @@ abstract class _SettingsStoreBase with Store {
 
   // Interface defaults
   static const defaultForceTvUi = false;
+  static const defaultDesktopFullscreen = false;
 
   // Theme options
   @JsonKey(defaultValue: defaultThemeType, unknownEnumValue: ThemeType.system)
@@ -61,6 +62,11 @@ abstract class _SettingsStoreBase with Store {
   @observable
   var forceTvUi = defaultForceTvUi;
 
+  /// Whether the desktop window runs fullscreen (no title bar).
+  @JsonKey(defaultValue: defaultDesktopFullscreen)
+  @observable
+  var desktopFullscreen = defaultDesktopFullscreen;
+
   @action
   void resetGeneralSettings() {
     themeType = defaultThemeType;
@@ -71,6 +77,7 @@ abstract class _SettingsStoreBase with Store {
 
     launchUrlExternal = defaultLaunchUrlExternal;
     forceTvUi = defaultForceTvUi;
+    desktopFullscreen = defaultDesktopFullscreen;
   }
 
   // * Video Settings

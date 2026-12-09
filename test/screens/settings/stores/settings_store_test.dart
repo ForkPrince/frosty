@@ -12,6 +12,7 @@ void main() {
       expect(store.largeStreamCard, isFalse);
       expect(store.launchUrlExternal, isFalse);
       expect(store.forceTvUi, isFalse);
+      expect(store.desktopFullscreen, isFalse);
       expect(store.showVideo, isTrue);
       expect(store.defaultToHighestQuality, isFalse);
       expect(store.useTextureRendering, isTrue);
@@ -70,6 +71,7 @@ void main() {
       store.accentColor = 0xFF00FF00;
       store.showThumbnails = false;
       store.forceTvUi = true;
+      store.desktopFullscreen = true;
       store.fontSize = 16.0;
       store.chatDelay = 5.0;
       store.syncedChatDelay = 8.0;
@@ -87,6 +89,7 @@ void main() {
       expect(restored.accentColor, 0xFF00FF00);
       expect(restored.showThumbnails, isFalse);
       expect(restored.forceTvUi, isTrue);
+      expect(restored.desktopFullscreen, isTrue);
       expect(restored.fontSize, 16.0);
       expect(restored.chatDelay, 5.0);
       expect(restored.syncedChatDelay, 0.0);

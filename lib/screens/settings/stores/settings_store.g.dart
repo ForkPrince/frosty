@@ -21,6 +21,7 @@ SettingsStore _$SettingsStoreFromJson(
   ..largeStreamCard = json['largeStreamCard'] as bool? ?? false
   ..launchUrlExternal = json['launchUrlExternal'] as bool? ?? false
   ..forceTvUi = json['forceTvUi'] as bool? ?? false
+  ..desktopFullscreen = json['desktopFullscreen'] as bool? ?? false
   ..showVideo = json['showVideo'] as bool? ?? true
   ..defaultToHighestQuality = json['defaultToHighestQuality'] as bool? ?? false
   ..useTextureRendering = json['useTextureRendering'] as bool? ?? true
@@ -109,6 +110,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'largeStreamCard': instance.largeStreamCard,
   'launchUrlExternal': instance.launchUrlExternal,
   'forceTvUi': instance.forceTvUi,
+  'desktopFullscreen': instance.desktopFullscreen,
   'showVideo': instance.showVideo,
   'defaultToHighestQuality': instance.defaultToHighestQuality,
   'useTextureRendering': instance.useTextureRendering,
@@ -301,6 +303,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
   set forceTvUi(bool value) {
     _$forceTvUiAtom.reportWrite(value, super.forceTvUi, () {
       super.forceTvUi = value;
+    });
+  }
+
+  late final _$desktopFullscreenAtom = Atom(
+    name: '_SettingsStoreBase.desktopFullscreen',
+    context: context,
+  );
+
+  @override
+  bool get desktopFullscreen {
+    _$desktopFullscreenAtom.reportRead();
+    return super.desktopFullscreen;
+  }
+
+  @override
+  set desktopFullscreen(bool value) {
+    _$desktopFullscreenAtom.reportWrite(value, super.desktopFullscreen, () {
+      super.desktopFullscreen = value;
     });
   }
 
@@ -1350,6 +1370,7 @@ showThumbnails: ${showThumbnails},
 largeStreamCard: ${largeStreamCard},
 launchUrlExternal: ${launchUrlExternal},
 forceTvUi: ${forceTvUi},
+desktopFullscreen: ${desktopFullscreen},
 showVideo: ${showVideo},
 defaultToHighestQuality: ${defaultToHighestQuality},
 useTextureRendering: ${useTextureRendering},

@@ -27,6 +27,7 @@ import 'package:frosty/screens/onboarding/onboarding_intro.dart';
 import 'package:frosty/screens/settings/stores/auth_store.dart';
 import 'package:frosty/screens/settings/stores/settings_store.dart';
 import 'package:frosty/services/telemetry.dart';
+import 'package:frosty/services/window_controller.dart';
 import 'package:frosty/stores/global_assets_store.dart';
 import 'package:frosty/theme.dart';
 import 'package:frosty/utils.dart';
@@ -134,6 +135,9 @@ void main() async {
   // The TV interface can be forced from settings. Applied before the first
   // build because it changes navigation, focus and layout structure.
   setForcedTvUi(settingsStore.forceTvUi);
+
+  // Enter the fullscreen desktop window before the first frame if requested.
+  unawaited(WindowController.setFullscreen(settingsStore.desktopFullscreen));
 
   // Disable Firebase collection in debug builds to avoid polluting production data.
   // In release builds, respect the user's preference.
