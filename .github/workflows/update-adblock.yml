@@ -1,0 +1,55 @@
+# Keeps the bundled TwitchAdSolutions ad-block script current.
+#
+# Upstream (ryanbr/TwitchAdSolutions, the maintained fork of the archived
+# pixeltris repo) does not cut GitHub releases, so "a new version" means a new
+# vaft.user.js on master. This polls it on a schedule and opens (or updates) a
+# PR when it changes; merging is left to a human so a script update never lands
+# in a release build unreviewed.
+name: Update ad-block scripts
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    name: Update TwitchAdSolutions vaft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Fetch upstream vaft userscript
+        run: |
+          tmp=$(mktemp)
+          curl -fsSL \
+            https://raw.githubusercontent.com/ryanbr/TwitchAdSolutions/master/vaft/vaft.user.js \
+            -o "$tmp"
+          # Guard against a truncated/HTML error page replacing a working script.
+          grep -q '^// ==UserScript==' "$tmp"
+          grep -q '^// @version' "$tmp"
+          mv "$tmp" assets/js/adblock/vaft.js
+
+      - name: Read upstream version
+        id: vaft
+        run: |
+          version=$(sed -n 's|^// @version[[:space:]]*||p' assets/js/adblock/vaft.js | head -n 1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/update-twitchadsolutions
+          add-paths: assets/js/adblock/vaft.js
+          commit-message: Update TwitchAdSolutions vaft to ${{ steps.vaft.outputs.version }}
+          title: Update TwitchAdSolutions vaft to ${{ steps.vaft.outputs.version }}
+          body: |
+            Automated update of `assets/js/adblock/vaft.js` (the WebView player's
+            ad-blocking script) from
+            [ryanbr/TwitchAdSolutions](https://github.com/ryanbr/TwitchAdSolutions/blob/master/vaft/vaft.user.js) `master`.
+
+            Upstream version: `${{ steps.vaft.outputs.version }}`
+          delete-branch: true

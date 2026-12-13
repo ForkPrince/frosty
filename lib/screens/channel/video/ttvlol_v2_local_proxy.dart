@@ -49,29 +49,47 @@ import 'package:frosty/screens/channel/video/hls_playlist_rewriter.dart';
 ///   deliberately never logged.
 ///
 /// Failure behaviour: if the v2 fetch fails (proxy down, rate-limited,
-/// non-2xx), the server latches to direct fetching for the rest of its
-/// lifetime and returns the direct playlist. A dead proxy therefore
-/// degrades to "stream with ads" instead of "no stream", and the next
-/// stream load (which creates a fresh server) retries the proxy. A
-/// genuinely broken upstream (e.g. expired token) is not masked: the
-/// direct retry fails too and the player sees the upstream status, so
-/// the existing 4xx auto-refresh still fires.
+/// non-2xx), that request is retried directly and the proxy is skipped
+/// for [proxyRetryCooldown] so a dead proxy cannot stall playback. After
+/// the cooldown the proxy is tried again; a new stream load ([urlFor])
+/// retries it immediately. A dead proxy therefore degrades to "stream
+/// with ads" instead of "no stream". A genuinely broken upstream (e.g.
+/// expired token) is not masked: the direct retry fails too and the
+/// player sees the upstream status, so the existing 4xx auto-refresh
+/// still fires.
 class TtvLolV2LocalProxy {
   /// [v2Endpoint] must be a canonical `host:port` address (see
   /// `StreamProxyConfig.parseV2Endpoint`); all call sites parse first, so
   /// a malformed value here can only degrade to a failed proxy fetch,
   /// which the direct fallback then covers.
-  TtvLolV2LocalProxy({required this.v2Endpoint});
+  ///
+  /// [clock] is injectable for tests; production callers use the default.
+  TtvLolV2LocalProxy({
+    required this.v2Endpoint,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   /// Canonical `host:port` of the v2 forward proxy.
   final String v2Endpoint;
+
+  final DateTime Function() _clock;
+
+  /// How long to fetch directly after a proxy failure before trying the
+  /// proxy again. Long enough that a dead proxy does not add a timeout to
+  /// every playlist poll, short enough that a transient failure does not
+  /// leave ads on for the rest of the stream.
+  static const proxyRetryCooldown = Duration(minutes: 1);
 
   HttpServer? _server;
   HttpClient? _client;
   Future<void>? _startFuture;
 
-  /// True once a v2 fetch has failed and later fetches go direct.
-  bool _directFallbackLatched = false;
+  /// When set and in the future, fetches go direct instead of through the
+  /// v2 proxy (a recent proxy attempt failed).
+  DateTime? _proxyRetryAt;
+
+  bool get _useProxy =>
+      _proxyRetryAt == null || !_clock().isBefore(_proxyRetryAt!);
 
   /// The loopback base URL the player is pointed at, e.g.
   /// `http://127.0.0.1:54321`. Starts the server on first call.
@@ -87,7 +105,12 @@ class TtvLolV2LocalProxy {
   /// Maps an absolute upstream playlist URL to the loopback URL the
   /// player should load. The player then polls that URL for live
   /// playlist updates, and every poll re-enters [_handleRequest].
+  ///
+  /// Called once per stream load, so this also retries the proxy
+  /// immediately after a previous failure instead of waiting out
+  /// [proxyRetryCooldown].
   Future<Uri> urlFor(String upstreamPlaylistUrl) async {
+    _proxyRetryAt = null;
     final base = await baseUrl;
     return _localUrl(base.port, upstreamPlaylistUrl);
   }
@@ -113,8 +136,7 @@ class TtvLolV2LocalProxy {
       // must either go through the v2 proxy or (after a failure latch)
       // direct. Never fall back to a system-wide proxy: that could route
       // Twitch traffic somewhere the user did not choose.
-      ..findProxy = (Uri uri) =>
-          _directFallbackLatched ? 'DIRECT' : 'PROXY $v2Endpoint';
+      ..findProxy = (Uri uri) => _useProxy ? 'PROXY $v2Endpoint' : 'DIRECT';
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _server = server;
     // Don't await the listen loop; requests are handled as they arrive.
@@ -211,18 +233,22 @@ class TtvLolV2LocalProxy {
   }
 
   /// Fetches [upstream] through the v2 proxy, falling back to a direct
-  /// fetch (latched) on failure. [body] is null only when both fail.
+  /// fetch on failure and pausing proxy attempts for
+  /// [proxyRetryCooldown]. [body] is null only when both fail.
   Future<_Fetch> _fetchPlaylist(Uri upstream) async {
-    final viaProxy = await _fetchOnce(upstream);
-    if (viaProxy.body != null) return viaProxy;
+    if (!_useProxy) return _fetchOnce(upstream);
 
-    if (!_directFallbackLatched) {
-      _directFallbackLatched = true;
-      debugPrint(
-        'TTVLOLv2: proxy $v2Endpoint failed, falling back to direct '
-        'for this stream',
-      );
+    final viaProxy = await _fetchOnce(upstream);
+    if (viaProxy.body != null) {
+      _proxyRetryAt = null;
+      return viaProxy;
     }
+
+    _proxyRetryAt = _clock().add(proxyRetryCooldown);
+    debugPrint(
+      'TTVLOLv2: proxy $v2Endpoint failed, fetching direct for '
+      '${proxyRetryCooldown.inSeconds}s',
+    );
     final direct = await _fetchOnce(upstream);
     if (direct.body != null) return direct;
     // Keep whichever status Twitch returned so the player's 4xx
@@ -287,7 +313,7 @@ class TtvLolV2LocalProxy {
     final server = _server;
     _server = null;
     _startFuture = null;
-    _directFallbackLatched = false;
+    _proxyRetryAt = null;
     await server?.close(force: true);
     _client?.close(force: true);
     _client = null;

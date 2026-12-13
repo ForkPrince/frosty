@@ -23,7 +23,8 @@ import 'package:webview_all_android/webview_all_android.dart';
 part 'video_store.g.dart';
 
 /// Maps the [SettingsStore.webViewAdBlockScript] values to their bundled
-/// script assets (from Samtch / pixeltris' TwitchAdSolutions).
+/// script assets (TwitchAdSolutions). `vaft.js` is kept current by the
+/// `Update ad-block scripts` workflow.
 const _adBlockAssetPaths = {
   'vaft': 'assets/js/adblock/vaft.js',
   'videoSwap': 'assets/js/adblock/video_swap.js',
