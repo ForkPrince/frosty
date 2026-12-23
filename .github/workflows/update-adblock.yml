@@ -40,8 +40,9 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Open or update pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: Twint-Studio/pull-request@main
         with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
           branch: chore/update-twitchadsolutions
           add-paths: assets/js/adblock/vaft.js
           commit-message: Update TwitchAdSolutions vaft to ${{ steps.vaft.outputs.version }}
@@ -52,4 +53,3 @@ jobs:
             [ryanbr/TwitchAdSolutions](https://github.com/ryanbr/TwitchAdSolutions/blob/master/vaft/vaft.user.js) `master`.
 
             Upstream version: `${{ steps.vaft.outputs.version }}`
-          delete-branch: true
