@@ -42,7 +42,7 @@ jobs:
       - name: Open or update pull request
         uses: Twint-Studio/pull-request@main
         with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          repo_token: ${{ secrets.TOKEN }}
           branch: chore/update-twitchadsolutions
           add-paths: assets/js/adblock/vaft.js
           commit-message: Update TwitchAdSolutions vaft to ${{ steps.vaft.outputs.version }}
