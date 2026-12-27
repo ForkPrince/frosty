@@ -1276,12 +1276,35 @@ abstract class NativeVideoStoreBase
   @override
   @action
   void handleAppResume() {
-    if (_isInPipMode) return;
     _highLatencyCount = 0;
     updateStreamInfo(forceUpdate: true);
-    if (!_userPaused && !_initializing && _controller != null) {
-      _controller!.play();
+    if (_userPaused || _initializing || _controller == null) return;
+
+    if (_pendingRefreshOnResume) {
+      _pendingRefreshOnResume = false;
+      unawaited(_handleRefresh(userInitiated: false));
+      return;
     }
+
+    // No PiP early-return here: locking the phone stops the PiP activity
+    // and the player comes back paused (the platform view is torn down
+    // with it, which pauses the shared player), while `_paused` can even
+    // be stale-false because that pause happens after the view's observer
+    // is removed. `play()` is a no-op if playback survived the lock, and
+    // a user pause is already excluded above. Seek first when we know we
+    // are paused — the live position is stale after a lock, and playing
+    // from it just falls behind the live window.
+    if (_paused && _hasPlayedOnce) {
+      _controller!.seekToLiveEdge();
+      if (_error == null) {
+        // If `play()` lands on a dead session and no buffering/playing
+        // event ever arrives, the stall ladder is the only thing that
+        // will refresh it — arm it instead of waiting forever.
+        _isStalled = true;
+        _startStallRecoveryTimer();
+      }
+    }
+    _controller!.play();
   }
 
   @override

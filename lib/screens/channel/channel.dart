@@ -84,6 +84,8 @@ class _VideoChatState extends State<VideoChat>
 
   bool? _isImmersiveSystemUiEnabled;
 
+  AppLifecycleState? _lastLifecycleState;
+
   late final ReactionDisposer _overlayFocusReaction;
 
   late final ChatTabsStore _chatTabsStore = ChatTabsStore(
@@ -219,7 +221,24 @@ class _VideoChatState extends State<VideoChat>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
 
+    final previous = _lastLifecycleState;
+    _lastLifecycleState = state;
+
     if (state == AppLifecycleState.resumed) {
+      _videoStore.handleAppResume();
+      return;
+    }
+
+    // Unlocking back into PiP never reaches `resumed`: a PiP activity sits
+    // in the paused state, so Android only brings it back to `inactive`
+    // (via `hidden`) after the lock screen stops it. Without this, the
+    // resume recovery never runs for a PiP session that was locked, and
+    // playback stays dead until the user expands PiP or refreshes.
+    // Entering PiP is `resumed` -> `inactive`, so it does not trip this.
+    if (state == AppLifecycleState.inactive &&
+        (previous == AppLifecycleState.paused ||
+            previous == AppLifecycleState.hidden) &&
+        _videoStore.isInPipMode) {
       _videoStore.handleAppResume();
     }
   }

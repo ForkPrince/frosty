@@ -781,22 +781,42 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
         _overlayVisible = false;
         _updateLatencyTrackerVisibility(false);
       }
+      // Expanding PiP after a lock is the other way back: the lifecycle
+      // `resumed` can fire before this callback, and a resume attempted
+      // at PiP size may have been rejected, so retry now that the player
+      // is full-size again. No-op if already playing or user-paused.
+      _resumeIfSuspended();
     }
   }
 
   /// Resumes playback when the page paused itself rather than the user doing
-  /// it. Safe to call spuriously — `play()` on an already-playing element is
-  /// a no-op.
+  /// it. Safe to call spuriously — the script only acts on a paused element.
   ///
-  /// Deliberately not called on PiP transitions: Twitch's embed refuses to
-  /// play below 400x300 CSS pixels, and an Android PiP window is far under
-  /// that, so a resume there is rejected no matter what we do.
+  /// Deliberately not gated on [_paused]: locking the phone can suspend the
+  /// page before its pause event reaches Dart, leaving [_paused] stale-false
+  /// while the element is actually paused. The element's own `paused` is
+  /// the ground truth. Seeks to the buffered end first — after a lock the
+  /// position is stale and playing from it just trails the live edge.
+  ///
+  /// Also attempted at PiP size on unlock. Twitch's embed minimum is
+  /// 400x300 CSS pixels, which a PiP window is under, but this player is
+  /// already loaded and was playing before the lock (and the PiP
+  /// play/pause button already calls `play()` at that size), so the
+  /// attempt is worth making; if it is rejected, [_setPipActive] retries
+  /// when PiP is expanded.
   void _resumeIfSuspended() {
-    if (!settingsStore.showVideo || !_paused || _userPaused) return;
+    if (!settingsStore.showVideo || _userPaused) return;
     try {
-      videoWebViewController.runJavaScript(
-        '(window._videoEl || document.getElementsByTagName("video")[0])?.play();',
-      );
+      videoWebViewController.runJavaScript('''
+        (function() {
+          const v = window._videoEl || document.getElementsByTagName("video")[0];
+          if (!v || !v.paused) return;
+          if (v.buffered.length > 0) {
+            v.currentTime = v.buffered.end(v.buffered.length - 1);
+          }
+          v.play()?.catch(() => {});
+        })();
+      ''');
     } catch (e) {
       debugPrint(e.toString());
     }
@@ -812,6 +832,8 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
   @override
   @action
   void handleAppResume() {
+    // The channel also calls this when unlocking back into PiP, which
+    // never reaches `resumed` — so no PiP early-return here either.
     if (!settingsStore.showVideo) {
       updateStreamInfo(forceUpdate: true);
       return;
