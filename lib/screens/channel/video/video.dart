@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:frosty/screens/channel/video/video_store.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:simple_pip_mode/simple_pip.dart';
 import 'package:webview_all/webview_all.dart';
 import 'package:webview_all_android/webview_all_android.dart';

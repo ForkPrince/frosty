@@ -6,7 +6,6 @@ import 'package:advanced_in_app_review/advanced_in_app_review.dart';
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -34,6 +33,7 @@ import 'package:frosty/utils.dart';
 import 'package:frosty/utils/platform.dart';
 import 'package:frosty/utils/tv.dart';
 import 'package:frosty/widgets/alert_message.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mobx/mobx.dart';
 import 'package:provider/provider.dart';
@@ -228,7 +228,10 @@ class _MyAppState extends State<MyApp> {
           .setMinDaysAfterInstall(1)
           .setMinLaunchTimes(5)
           .setMinSecondsBeforeShowDialog(3)
-          .monitor();
+          // 2.x waits 30 minutes between sessions and only asks when told to. Keep
+          // counting every return to the app, and asking, like 1.x did.
+          .setMinSessionGap(Duration.zero)
+          .monitor(automaticallyRequestReview: true);
     }
 
     _initDeepLinks();
@@ -245,6 +248,7 @@ class _MyAppState extends State<MyApp> {
 
         return MaterialApp(
           title: 'Frosty',
+          builder: buildWithLegacyMaterial,
           theme: themes.light,
           darkTheme: themes.dark,
           themeMode: settingsStore.themeType == ThemeType.system

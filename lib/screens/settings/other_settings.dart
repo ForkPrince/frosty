@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:frosty/cache_manager.dart';
@@ -8,6 +7,7 @@ import 'package:frosty/screens/settings/widgets/settings_list_switch.dart';
 import 'package:frosty/services/telemetry.dart';
 import 'package:frosty/widgets/alert_message.dart';
 import 'package:frosty/widgets/frosty_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OtherSettings extends StatefulWidget {
   final SettingsStore settingsStore;

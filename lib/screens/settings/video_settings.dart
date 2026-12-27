@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:frosty/screens/channel/video/stream_proxy_config.dart';
@@ -10,6 +9,7 @@ import 'package:frosty/screens/settings/widgets/settings_list_switch.dart';
 import 'package:frosty/utils.dart';
 import 'package:frosty/widgets/section_header.dart';
 import 'package:frosty/widgets/settings_page_layout.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sentinel stored for the custom v2 choice: the user's `host:port` is typed
 /// directly after this prefix (see `StreamProxyConfig`).

@@ -15,6 +15,14 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 ## iOS
 
+### ios renew_signing
+
+```sh
+[bundle exec] fastlane ios renew_signing
+```
+
+Renew the distribution certificate when it is within 60 days of expiring
+
 ### ios release
 
 ```sh
@@ -22,6 +30,14 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 ```
 
 Push a new release build to the App Store
+
+### ios internal
+
+```sh
+[bundle exec] fastlane ios internal
+```
+
+Send a build to TestFlight, for internal testers only
 
 ----
 

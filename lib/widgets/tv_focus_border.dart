@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:frosty/utils/tv.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Adds a D-pad focus ring around a focusable child on TV devices.
 ///

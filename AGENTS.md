@@ -1,6 +1,20 @@
-# AGENTS.md
+# Frosty
 
-Flutter Twitch client for iOS, Android, Android TV, and Linux desktop. MobX with `build_runner`. The landing page is `web/` (own `AGENTS.md`). Flutter is pinned in `pubspec.yaml` `environment.flutter` — bump that one field; CI reads it via `flutter-version-file`.
+A Twitch app for iOS, Android, Android TV, and Linux desktop, made with Flutter: live video, and chat with 7TV, BTTV, and FFZ emotes. State is MobX. The website is in `web/`, with its own `AGENTS.md`.
+
+Read the one your work needs, first:
+
+- `docs/channel.md` before changing video or chat, in `lib/screens/channel/`.
+- `docs/running.md` before running the app on an emulator or a phone.
+- `docs/native-and-packages.md` before changing `pubspec.yaml`, `android/`, or `ios/`.
+- `docs/release.md` before cutting a store or GitHub release.
+
+## Never
+
+- **Print a secret.** That means `.env`, `android/key.properties`, and the raw output of `flutter run`: a debug build prints the Twitch client secret, and this network's public IP once a channel opens. `docs/running.md` has a command that hides both.
+- **Sign in to Twitch**, in the app or in a browser. Check things as a guest and say what still needs an account. In an app Tommy signed in to, don't chat, follow, block, or moderate, since it's real.
+- **Touch release signing**: the keystore, `ios/fastlane/Matchfile`, the `release-*` environments, or a `v*` tag, unless the task is the release itself.
+- **Put something private in a file, a commit, or a screenshot.** The repo is public.
 
 ## Commands
 
@@ -9,29 +23,40 @@ flutter pub get
 flutter run --dart-define-from-file=.env   # local; .env is gitignored
 flutter run --dart-define=CLIENT_ID=ID --dart-define=SECRET=SECRET
 flutter analyze
-flutter test
+flutter test                         # all of it, about a minute
 flutter test test/path/to/file.dart
-dart run build_runner build   # after MobX / @JsonSerializable changes
+dart run build_runner build          # after changing a MobX store or a @JsonSerializable model
 ```
 
-`--delete-conflicting-outputs` is ignored as of build_runner 2.15. Don't add it.
+Commit the `.g.dart` files that `build_runner` changes, and never edit them by hand. A stale one passes `analyze` and the tests, then fails the PR. `--delete-conflicting-outputs` is ignored as of build_runner 2.15; don't add it.
 
-## Layout
+The Flutter version is pinned in `pubspec.yaml` under `environment.flutter`, and CI reads it there. To bump it, change that field, run `flutter pub get`, and commit `pubspec.lock` if it changed, since CI fails when the two don't match.
 
-- `lib/apis/` — API clients extend `BaseApiClient`
-- `lib/models/` — data models; `@JsonSerializable` ones commit `.g.dart`
-- `lib/screens/{feature}/` — screens; feature stores in co-located `stores/`
-- `lib/stores/` — global stores only (`global_assets_store.dart`)
-- `test/` mirrors `lib/`; shared fixtures in `test/fixtures/`
+Don't run `dart format` on a folder. Many files on `main` aren't formatted, and your change would drown. Format only files you add, and ones that were already clean.
 
-Don't add top-level store files or standalone API classes. Canonical MobX store: `lib/screens/settings/stores/auth_store.dart`. Extract state, reactions, and actions into stores when it keeps widgets on rendering.
+## Before a pull request
 
-New or changed logic (stores, API clients, parsing, utils) ships with tests; extend existing tests when touching tested code. Pure UI or config may skip. HTTP: `http_mock_adapter` (`DioAdapter`) with full URLs. Otherwise `mocktail`.
+Run `flutter analyze` and the tests for what you changed. CI then runs every test, checks the `.g.dart` files, and builds a release APK, in about 10 minutes. It doesn't check `web/`.
+
+New or changed logic (stores, API clients, parsing, utils) ships with tests, and touching tested code means extending its tests. Pure UI or config may skip them.
+
+## Where things are
+
+- `lib/apis/`: API clients. Each extends `BaseApiClient`, and `main.dart` hands them out, so a widget uses `context.twitchApi`.
+- `lib/models/`: data from Twitch and the emote services. `@JsonSerializable` ones commit `.g.dart`.
+- `lib/screens/{feature}/`: screens, with their stores beside them or in `stores/`.
+- `lib/stores/`: only what the whole app shares (`global_assets_store.dart`). Don't add a top-level store file or a standalone API class.
+- `test/` mirrors `lib/`, with shared replies in `test/fixtures/`.
+
+Put state, reactions, and actions in a store when that leaves the widget only drawing. Canonical MobX store: `lib/screens/settings/stores/auth_store.dart`; `lib/screens/home/search/search_store.dart` is a good one to copy, since it cancels its timer and its reaction in `dispose`.
+
+To test HTTP, use `DioAdapter` from `http_mock_adapter` with full addresses. For the rest use `mocktail`.
 
 ## Gotchas
 
-- Commit regenerated `.g.dart` files. Never edit them. CI fails the PR if they're stale.
-- `main.dart` secure-storage `deleteAll()` looks redundant; it handles Android/iOS storage surviving uninstall. Don't remove it.
+- Changing the default of a setting that already shipped reaches only new installs, because all settings are saved each time the app opens. Migrate it, like `_migrateNativePlayerDefault`.
+- The `deleteAll()` in `main.dart` looks redundant, but sign-ins can outlive an uninstall. Don't remove it, and don't `await` it: that may freeze startup on slow Android phones.
+- Don't remove the `ALLOW_DEBUG_SIGNED_RELEASE` branch in `android/app/build.gradle.kts`. Real releases must still fail if `key.properties` is missing.
 - `flutter_secure_storage` stays on v9 (v10 shipped in 5.0.0 and was reverted in 5.0.1 over an Android 14 startup freeze). That also holds `package_info_plus` v9 and `device_info_plus` v12 (win32). Don't jump them in a drive-by upgrade.
 - Git-pinned forks in `pubspec.yaml` (`extended_text_field`, `better_native_video_player`, `simple_pip_mode`) carry patches. Don't swap them back to pub.dev.
 - `android/gradle.properties`: keep `android.builtInKotlin=false` and `android.newDsl=false` so plugins that still apply KGP build on AGP 9.
@@ -39,9 +64,34 @@ New or changed logic (stores, API clients, parsing, utils) ships with tests; ext
 - `android/.../MainActivity.kt` extends `PipCallbackHelperActivityWrapper` and registers `CookieExtractorPlugin` by hand. Don't revert it to `FlutterActivity`.
 - Helix OAuth (`Bearer`) and the Twitch web GQL cookie are different tokens. Native playback uses the cookie; don't send the Helix token to GQL/Usher.
 - `syncedChatDelay` is runtime-only (`includeFromJson/toJson: false`). Don't persist it with the other settings.
-- Don't remove the `ALLOW_DEBUG_SIGNED_RELEASE` branch in `android/app/build.gradle.kts`. Real releases must still fail if `key.properties` is missing.
 - Linux has no Firebase, native orientation, PiP, cookie-extractor or in-app-review plugins. Guard platform-specific calls through `lib/utils/platform.dart` instead of calling them directly.
 
 ## Releases
 
 When cutting a store or GitHub release, read `docs/release.md` and follow it. That playbook is repo-local, not a global skill. `assets/release-notes.md` keeps about three consecutive versions; drop from the oldest end, never skip.
+
+## iPhone without a Mac
+
+`ios-simulator.yml` builds a pushed branch on a GitHub Mac, runs a Maestro flow from `.maestro/` in the iPhone simulator, and returns the flow's pictures and a video. In Bash, on macOS or Windows:
+
+```bash
+run=$(gh workflow run ios-simulator.yml --ref "$(git branch --show-current)" -f flow=home | grep -oE '[0-9]+$')
+gh run watch "$run" --exit-status >/dev/null; gh run download "$run" -D "build/ios-simulator/$run"
+```
+
+- `flow=home` saves the Top page, and `flow=tour` walks through eight screens and takes about three minutes longer. To check something else, add a flow to `.maestro/` on your branch and name it in `flow`. Start it like `home.yaml`: `start.yaml` gets past the first screens, and `both-looks.yaml` saves a screen in light and dark. After a tap that slides to another screen, add `waitForAnimationToEnd`, since a tap during the slide can do nothing. A flow finds things by the text on screen or a `Semantics` label, never by a widget `Key`, so it still works if the app is rewritten.
+- Every flow starts by erasing the app's data, so never run one where Tommy has signed in.
+- The repo is public, so anyone can see a run's logs, pictures, and videos. Never sign in to an account in a flow. To check something signed in, use the Android emulator or TestFlight, where Tommy signs in by hand.
+- It's a debug build on a simulator, so judge speed, video playback, and push on a real iPhone. Keep a flow off live channels unless the check needs one: a playing stream makes every step about ten times slower.
+- A change to only Dart code reuses the last native build. After a change to `pubspec.*` or `ios/`, a branch's first run takes about five minutes longer.
+
+`ios-testflight.yml` puts `main`, or a branch named `testflight/<name>` with no other slash, on Tommy's iPhone through TestFlight. It sends a build to Apple, so start it only when Tommy asks. Pushing a `testflight/<name>` branch starts it, and a newer push replaces the older run. `main` is started by hand: `gh workflow run ios-testflight.yml`. By hand, `-f dry_run=true` signs and builds, and sends nothing.
+
+- A branch's code can read the signing keys. If a run waits for Tommy's approval on GitHub, give them the link, and never approve it yourself, through the API or a browser.
+- A run uses the branch's own copy of the workflow, so start the branch from the current `main`.
+
+## Claude reviews
+
+Claude reviews a PR by `tommyxchow` from a branch in this repo when it opens and after each push. Any other PR, bots and forks included, waits until `tommyxchow` comments `/review`. On their own PR that asks for another look at the whole diff. A change of only docs, generated files, lockfiles, or images is skipped.
+
+What a review looks for and how it's worded is in `.github/claude-review.md`. Change it there, not in the workflow or the script, and run `node --test scripts/claude-review.test.mjs` after changing the script.
