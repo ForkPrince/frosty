@@ -648,9 +648,17 @@ abstract class NativeVideoStoreBase
     // fresh GQL token + new query params can land on a different CDN edge
     // with a working manifest. Skip the user-facing error and retry
     // immediately (handleRefresh updates _lastRefreshTime itself).
-    if (statusCode != null &&
-        statusCode >= 400 &&
-        statusCode < 500 &&
+    //
+    // Android never sends a statusCode (only iOS populates it), so the
+    // same session death surfaces there as ExoPlayer's generic
+    // "Source error" — e.g. the signed playlist URL expiring while the
+    // phone sits locked in PiP, or the network being cut in the
+    // background. That used to fall through to a terminal error overlay
+    // with no recovery short of a manual refresh, so treat it the same
+    // way; the attempt cap still bounds a genuinely dead stream.
+    final isSourceError = errorMessage == 'Source error';
+    if (((statusCode != null && statusCode >= 400 && statusCode < 500) ||
+            isSourceError) &&
         !_refreshCapReached()) {
       if (_userPaused) {
         // Don't yank a user-paused stream back to life — the refresh would
@@ -659,8 +667,9 @@ abstract class NativeVideoStoreBase
         return;
       }
       debugPrint(
-        'NativeVideoStore: $statusCode on HLS fetch, refreshing with fresh '
-        'token (attempt ${_totalRefreshAttempts + 1}/${VideoTimingConstants.maxRefreshAttempts})',
+        'NativeVideoStore: ${statusCode ?? errorMessage} on HLS fetch, '
+        'refreshing with fresh token '
+        '(attempt ${_totalRefreshAttempts + 1}/${VideoTimingConstants.maxRefreshAttempts})',
       );
       _totalRefreshAttempts++;
       _handleRefresh(userInitiated: false);
@@ -1282,6 +1291,16 @@ abstract class NativeVideoStoreBase
 
     if (_pendingRefreshOnResume) {
       _pendingRefreshOnResume = false;
+      unawaited(_handleRefresh(userInitiated: false));
+      return;
+    }
+
+    if (_error != null) {
+      // Playback already died (e.g. "Source error" after a long stretch
+      // locked in PiP, with the auto-refresh attempts burned while the
+      // network was still cut). An errored player ignores play() — it
+      // needs a reload, and unlocking is the user asking for playback
+      // back, so refresh instead of leaving the error overlay up.
       unawaited(_handleRefresh(userInitiated: false));
       return;
     }
