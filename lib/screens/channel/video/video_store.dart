@@ -8,6 +8,7 @@ import 'package:frosty/constants.dart';
 import 'package:frosty/models/channel.dart';
 import 'package:frosty/models/stream.dart';
 import 'package:frosty/screens/channel/video/chat_latency_sync.dart';
+import 'package:frosty/screens/channel/video/playback_foreground_service.dart';
 import 'package:frosty/screens/channel/video/stream_info_poller.dart';
 import 'package:frosty/screens/channel/video/video_player_interface.dart';
 import 'package:frosty/screens/channel/video/video_timing_constants.dart';
@@ -174,6 +175,10 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
           onMessageReceived: (message) {
             _paused = true;
             if (Platform.isAndroid) pip.setIsPlaying(false);
+            // A pause the page did to itself (locking, suspension) keeps
+            // the foreground service so recovery still has a live
+            // process and network; only the user's pause stops it.
+            if (_userPaused) PlaybackForegroundService.instance.stop();
           },
         )
         ..addJavaScriptChannel(
@@ -182,6 +187,7 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
             _loading = false;
             _paused = false;
             if (Platform.isAndroid) pip.setIsPlaying(true);
+            PlaybackForegroundService.instance.start(userLogin);
           },
         )
         ..addJavaScriptChannel(
@@ -335,6 +341,7 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
         _stopStreamInfoTimer();
         _startJsCleanupTimer();
       } else {
+        PlaybackForegroundService.instance.stop();
         // In chat-only mode, start the timer for automatic updates
         _startStreamInfoTimer();
         _stopJsCleanupTimer();
@@ -923,6 +930,11 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
     // Remember the user's intent so handleAppResume knows whether a pause is
     // theirs or something the page did to itself.
     _userPaused = !_paused;
+    if (_userPaused) {
+      PlaybackForegroundService.instance.stop();
+    } else {
+      PlaybackForegroundService.instance.start(userLogin);
+    }
     try {
       if (_paused) {
         videoWebViewController.runJavaScript(
@@ -989,6 +1001,8 @@ abstract class VideoStoreBase with Store implements VideoPlayerInterface {
   @override
   @action
   void dispose() {
+    PlaybackForegroundService.instance.stop();
+
     // Disable auto PiP when leaving so that we don't enter PiP on other screens.
     if (Platform.isAndroid) {
       SimplePip.isAutoPipAvailable.then((isAutoPipAvailable) {

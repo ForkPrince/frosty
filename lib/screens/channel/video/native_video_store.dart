@@ -12,6 +12,7 @@ import 'package:frosty/models/playback_access_token.dart';
 import 'package:frosty/models/stream.dart';
 import 'package:frosty/screens/channel/video/chat_latency_sync.dart';
 import 'package:frosty/screens/channel/video/native_video_player_interface.dart';
+import 'package:frosty/screens/channel/video/playback_foreground_service.dart';
 import 'package:frosty/screens/channel/video/stream_info_poller.dart';
 import 'package:frosty/screens/channel/video/stream_proxy_config.dart';
 import 'package:frosty/screens/channel/video/ttvlol_v2_local_proxy.dart';
@@ -201,6 +202,7 @@ abstract class NativeVideoStoreBase
       showVideo,
     ) {
       if (!showVideo) {
+        PlaybackForegroundService.instance.stop();
         _disposeController();
         _resetPlayerStateForChatOnly();
       } else if (_controller == null) {
@@ -587,6 +589,7 @@ abstract class NativeVideoStoreBase
     _loading = false;
     _paused = false;
     _syncPipPlaybackState(isPlaying: true);
+    PlaybackForegroundService.instance.start(displayName);
     _isStalled = false;
     _hasPlayedOnce = true;
     _initializing = false;
@@ -702,6 +705,9 @@ abstract class NativeVideoStoreBase
   /// Surfaces [message] on the video overlay and pins it (cancels auto-hide).
   /// Must be called inside an action context.
   void _showErrorOverlay(String message) {
+    // Terminal error — nothing is playing, so don't hold the process in
+    // the foreground. Recovery paths that reload restart it on play.
+    PlaybackForegroundService.instance.stop();
     _error = message;
     _overlayVisible = true;
     _overlayTimer?.cancel();
@@ -1051,9 +1057,11 @@ abstract class NativeVideoStoreBase
     if (_controller == null) return;
     if (_paused) {
       _userPaused = false;
+      PlaybackForegroundService.instance.start(displayName);
       _controller!.play();
     } else {
       _userPaused = true;
+      PlaybackForegroundService.instance.stop();
       _controller!.pause();
     }
   }
@@ -1352,6 +1360,7 @@ abstract class NativeVideoStoreBase
   @action
   void dispose() {
     _disposed = true;
+    PlaybackForegroundService.instance.stop();
 
     if (Platform.isAndroid && _autoPipAvailable == true) {
       _pip.setAutoPipMode(autoEnter: false);

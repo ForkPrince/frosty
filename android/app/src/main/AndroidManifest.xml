@@ -2,6 +2,13 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Keeps background (picture-in-picture, screen locked) playback
+         alive: without a media-playback foreground service Android cuts
+         the app's network or freezes it after a while. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
     <!-- Android TV / Google TV / Fire TV. Keep these optional so the same
          APK still installs on touch devices. -->
     <uses-feature
@@ -65,6 +72,10 @@
                 <data android:host="m.twitch.tv" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".PlaybackForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
